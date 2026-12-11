@@ -253,3 +253,15 @@ h2 {
 }
 .status-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 10px; font-size: 12px; color: var(--muted); }
 .legend-item { background: #eef2f7; border-radius: 999px; padding: 2px 10px; }
+/* 分页与鸟类复核 */
+.pager { display: flex; align-items: center; gap: 12px; justify-content: flex-end; margin: 10px 0; font-size: 12px; color: var(--muted); }
+.pager .btn { min-height: 32px; }
+.review-panel { margin-top: 24px; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.review-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.review-head h3 { margin: 0 0 4px; font-size: 17px; }
+.review-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 12px 0; padding: 12px; background: #f6f9f5; border: 1px dashed var(--border); border-radius: 8px; }
+.review-form select { font: inherit; padding: 8px; border: 1px solid #9eafa4; border-radius: 6px; }
+.review-table td { min-width: 6em; }
+.review-message { font-size: 13px; color: #175849; background: #e8f1e4; border-radius: 6px; padding: 8px 10px; }
+.receipt { margin-top: 12px; border-left: 3px solid #708c70; background: #f6f9f5; padding: 10px 14px; font-size: 13px; }
+.receipt h4 { margin: 0 0 6px; }

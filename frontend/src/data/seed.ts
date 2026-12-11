@@ -1,5 +1,57 @@
 import type { EntryRow } from './types'
 
+// 鸟类调查需要能承载 3200 条外业记录。这里用生成器而不是把 3200 条字面量塞进
+// 打包产物：冷打开只渲染当前页，数据本身仍然完整地落在 localStorage 里。
+const BIRD_TRANSECT_COUNT = 80
+const BIRD_ROWS_PER_TRANSECT = 40
+const BIRD_SPECIES = ['红嘴蓝鹊', '黄腹山雀', '大山雀', '白头鹎', '北红尾鸲', '灰喜鹊', '乌鸫', '珠颈斑鸠']
+
+function buildBirdRows(): EntryRow[] {
+  const rows: EntryRow[] = []
+  let id = 0
+
+  for (let line = 1; line <= BIRD_TRANSECT_COUNT; line += 1) {
+    const transect = `北岭-${line}`
+    // 北岭-7 只保留 H-3206 / B-18 两笔现场登记；北岭-80 作为末端样线补足总条数。
+    const rowCount = line === 7 ? 2 : line === 80 ? 78 : BIRD_ROWS_PER_TRANSECT
+
+    for (let slot = 0; slot < rowCount; slot += 1) {
+      id += 1
+      const isOriginal = line === 7 && slot === 0
+      const isSuccessor = line === 7 && slot === 1
+      const status = isOriginal || isSuccessor
+        ? '已确认'
+        : id % 29 === 0
+          ? '草稿'
+          : id % 13 === 0
+            ? '待确认'
+            : '已确认'
+
+      rows.push({
+        id,
+        status,
+        pending: status !== '已确认',
+        abnormal: false,
+        调查样线: transect,
+        鸟种名称: isOriginal || isSuccessor ? '红嘴蓝鹊' : BIRD_SPECIES[id % BIRD_SPECIES.length],
+        遇见数量: isOriginal ? 7 : isSuccessor ? 3 : 1 + ((id * 7) % 9),
+        登记编号: isOriginal ? 'H-3206' : isSuccessor ? 'B-18' : `BIRD-${String(id).padStart(4, '0')}`,
+        负责人: isSuccessor ? '接班人' : '外业组',
+        生效版本: '2026-01',
+        附注: isOriginal
+          ? '原始调查；北坡子站缺证'
+          : isSuccessor
+            ? '接班实测 3 只；北坡子站待复测'
+            : line === 7
+              ? '北岭-7 北坡子站待复测'
+              : '',
+      })
+    }
+  }
+
+  return rows
+}
+
 // 示例数据：首次打开时播种，之后浏览器里的改动优先，重置才会回到这份。
 export const SEED_ROWS: Record<string, EntryRow[]> = {
   "plot": [
@@ -453,47 +505,7 @@ export const SEED_ROWS: Record<string, EntryRow[]> = {
       "附注": "昆虫诱捕样例3"
     }
   ],
-  "bird": [
-    {
-      "id": 1,
-      "status": "草稿",
-      "pending": true,
-      "abnormal": false,
-      "调查样线": "鸟类调查样例1",
-      "鸟种名称": "鸟类调查样例1",
-      "遇见数量": 10,
-      "登记编号": "BIRD-0001",
-      "负责人": "鸟类调查样例1",
-      "生效版本": "鸟类调查样例1",
-      "附注": "鸟类调查样例1"
-    },
-    {
-      "id": 2,
-      "status": "待确认",
-      "pending": true,
-      "abnormal": true,
-      "调查样线": "鸟类调查样例2",
-      "鸟种名称": "鸟类调查样例2",
-      "遇见数量": 20,
-      "登记编号": "BIRD-0002",
-      "负责人": "鸟类调查样例2",
-      "生效版本": "鸟类调查样例2",
-      "附注": "鸟类调查样例2"
-    },
-    {
-      "id": 3,
-      "status": "已确认",
-      "pending": false,
-      "abnormal": false,
-      "调查样线": "鸟类调查样例3",
-      "鸟种名称": "鸟类调查样例3",
-      "遇见数量": 30,
-      "登记编号": "BIRD-0003",
-      "负责人": "鸟类调查样例3",
-      "生效版本": "鸟类调查样例3",
-      "附注": "鸟类调查样例3"
-    }
-  ],
+  "bird": buildBirdRows(),
   "amphibian": [
     {
       "id": 1,

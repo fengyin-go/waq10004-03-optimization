@@ -12,6 +12,9 @@
         <button class="btn" data-testid="export" type="button" @click="exportRows">
           导出{{ meta.name }}清单
         </button>
+        <RouterLink v-if="meta.key === 'bird'" class="btn" data-testid="open-bird-review" to="/bird-review">
+          复核接件
+        </RouterLink>
       </div>
     </header>
 
@@ -28,7 +31,7 @@
       </span>
     </p>
 
-    <form class="filter-bar" @submit.prevent="reload">
+    <form class="filter-bar" @submit.prevent="reload()">
       <label v-for="field in filterFields" :key="field" class="filter-item">
         <span>{{ field }}</span>
         <input v-model="filters[field]" :data-testid="`filter-${field}`" :placeholder="`按${field}检索`" />
@@ -70,6 +73,16 @@
       </tbody>
     </table></div>
 
+    <div v-if="pageCount > 1" class="pager" data-testid="pager">
+      <button class="btn ghost" type="button" data-testid="page-prev" :disabled="page <= 1" @click="goPage(page - 1)">
+        上一页
+      </button>
+      <span class="pager-info">第 {{ page }} / {{ pageCount }} 页，每页 {{ pageSize }} 条</span>
+      <button class="btn ghost" type="button" data-testid="page-next" :disabled="page >= pageCount" @click="goPage(page + 1)">
+        下一页
+      </button>
+    </div>
+
     <div v-if="showCreate" class="modal-backdrop" data-testid="create-modal">
       <form class="modal" @submit.prevent="submitCreate">
         <h3>登记{{ meta.entity }}</h3>
@@ -97,6 +110,7 @@
 import { computed, onMounted, ref } from 'vue'
 
 import {
+  DEFAULT_PAGE_SIZE,
   createEntry,
   downloadEntries,
   listEntries,
@@ -109,24 +123,28 @@ const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
 const rows = ref<EntryRow[]>([])
 const total = ref(0)
+const page = ref(1)
+const pageSize = ref(DEFAULT_PAGE_SIZE)
+const pageCount = ref(1)
+const matchedStatus = ref<Record<string, number>>({})
 const errorMessage = ref('')
 const filters = ref<Record<string, string>>({})
-const filterFields = meta.fields.slice(0, 3)
+const filterFields = meta.key === 'bird' ? ['调查样线', '登记编号', '鸟种名称', '遇见数量'] : meta.fields.slice(0, 3)
 const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
-  { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },
+  { label: meta.metrics[1], value: matchedStatus.value[meta.statuses[1]] ?? 0 },
   {
     label: meta.metrics[2],
-    value: rows.value.filter((row) => row.status === (meta.statuses.includes('已确认') ? '已确认' : meta.statuses[meta.statuses.length - 1])).length,
+    value: matchedStatus.value[meta.statuses.includes('已确认') ? '已确认' : meta.statuses[meta.statuses.length - 1]] ?? 0,
   },
 ])
 const statusSummary = computed(() =>
   meta.statuses.map((status) => ({
     status,
-    count: rows.value.filter((row) => String(row.status) === status).length,
+    count: matchedStatus.value[status] ?? 0,
   })),
 )
 
@@ -177,18 +195,26 @@ async function runAction(action: string, row: EntryRow) {
 }
 
 let requestNumber = 0
-async function reload() {
+async function reload(nextPage = page.value) {
   const current = ++requestNumber
   errorMessage.value = ''
   try {
-    const payload = await listEntries(meta.key, filters.value)
+    const payload = await listEntries(meta.key, filters.value, nextPage, pageSize.value)
     if (current !== requestNumber) return
     rows.value = payload.items
     total.value = payload.total
+    page.value = payload.page
+    pageSize.value = payload.size
+    pageCount.value = Math.max(1, Math.ceil(payload.total / payload.size))
+    matchedStatus.value = payload.statusCounts
   } catch (error) {
     if (current === requestNumber) errorMessage.value = error instanceof Error ? error.message : '业务列表读取失败'
   }
 }
 
-onMounted(reload)
+function goPage(nextPage: number) {
+  void reload(nextPage)
+}
+
+onMounted(() => reload(1))
 </script>
